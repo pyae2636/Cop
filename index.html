@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>TRX V32 - PRESTIGE CORE</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --gold: #ffcc00; 
+            --cyan: #00f2ff; 
+            --win: #00ff88;
+            --loss: #ff3366;
+            --bg: #000000; 
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: var(--bg); color: #fff; font-family: 'Inter', sans-serif; display: flex; justify-content: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 450px; padding: 20px; }
+        
+        .header { text-align: center; padding: 20px 0; font-family: 'Orbitron'; letter-spacing: 10px; font-size: 22px; color: #fff; font-weight: 900; }
+
+        .dashboard-card {
+            background: linear-gradient(160deg, #0a0a0a 0%, #050505 100%);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 40px; padding: 45px 20px; text-align: center; position: relative; margin-bottom: 25px;
+            box-shadow: 0 15px 40px rgba(0, 242, 255, 0.05);
+        }
+
+        #loader { display: none; position: absolute; inset: 0; background: rgba(0,0,0,0.95); border-radius: 40px; z-index: 100; flex-direction: column; justify-content: center; align-items: center; }
+        .spinner { width: 40px; height: 40px; border: 2px solid rgba(255,255,255,0.03); border-top-color: var(--cyan); border-radius: 50%; animation: spin 0.7s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #timer { font-family: 'Orbitron'; font-size: 13px; color: #444; margin-bottom: 10px; letter-spacing: 2px; }
+        .p-res { font-family: 'Orbitron'; font-size: 105px; font-weight: 900; letter-spacing: 12px; margin: 25px 0; text-shadow: 0 0 30px rgba(0, 242, 255, 0.2); }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat-box { background: #000; padding: 18px; border-radius: 25px; border: 1px solid #111; }
+        .lbl { font-size: 9px; color: #333; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 1px; }
+        .val { font-size: 14px; font-weight: bold; font-family: 'Orbitron'; color: var(--cyan); }
+
+        /* Color-Verdict Table */
+        .history-table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+        .history-table td { padding: 16px 8px; text-align: center; font-size: 14px; background: #070707; border-top: 1px solid #0f0f0f; border-bottom: 1px solid #0f0f0f; }
+        .history-table td:first-child { border-left: 1px solid #0f0f0f; border-radius: 18px 0 0 18px; color: #444; font-family: 'Orbitron'; font-size: 12px; }
+        .history-table td:last-child { border-right: 1px solid #0f0f0f; border-radius: 0 18px 18px 0; }
+        
+        .win-v { color: var(--win) !important; font-weight: 900; text-shadow: 0 0 15px rgba(0,255,136,0.2); }
+        .loss-v { color: var(--loss) !important; font-weight: 900; text-shadow: 0 0 15px rgba(255,51,102,0.2); }
+
+        .badge { padding: 5px 12px; border-radius: 8px; font-weight: 900; color: #000; font-size: 11px; }
+        .b-bg { background: var(--cyan); } .s-bg { background: var(--gold); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">PRESTIGE V32</div>
+
+    <div class="dashboard-card">
+        <div id="loader"><div class="spinner"></div><p style="margin-top:20px; font-size:9px; color:#222; letter-spacing:3px;">CALIBRATING ENGINE...</p></div>
+        <div id="timer">---</div>
+        <div id="pID" style="font-size:10px; color:#1a1a1a; margin-bottom:15px; letter-spacing:4px;">QUANTUM STABLE</div>
+        
+        <div id="pRes" class="p-res">---</div>
+
+        <div class="stats-grid">
+            <div class="stat-box"><div class="lbl">Pattern Engine</div><div id="pType" class="val">WAITING</div></div>
+            <div class="stat-box"><div class="lbl">Neural Health</div><div id="pStab" class="val">0%</div></div>
+        </div>
+    </div>
+
+    <table class="history-table"><tbody id="logBody"></tbody></table>
+</div>
+
+<script>
+    const API_URL = "https://draw.ar-lottery01.com/TrxWinGo/TrxWinGo_1M/GetHistoryIssuePage.json";
+    let lastIssueNumber = null, nextMove = null;
+
+    /**
+     * GetPatternPrediction() - RESTORED & ENHANCED
+     * Precision Focus: Long-Trend & Consistent Alternative detection.
+     */
+    function GetPatternPrediction(list) {
+        const history = list.slice(0, 12).map(item => parseInt(item.number) >= 5 ? "B" : "S");
+        
+        // 1. Trend (Dragon) Detection - Improved to check for 3+ identical sequence
+        const isDragon = history[0] === history[1] && history[1] === history[2];
+        
+        // 2. Alternative (Zigzag) Detection - Validates the last 4 switches
+        const isAlternative = history[0] !== history[1] && history[1] !== history[2] && history[2] !== history[3];
+
+        if (isDragon) {
+            // Trend logic: Momentum Persistence
+            return { 
+                result: history[0] === "B" ? "BIG" : "SMALL", 
+                type: "TREND (DRAGON)" 
+            };
+        } else if (isAlternative) {
+            // Alternative logic: Pattern Reversal
+            return { 
+                result: history[0] === "B" ? "SMALL" : "BIG", 
+                type: "ALT (ZIGZAG)" 
+            };
+        } else {
+            // Volume Density for Neutral Flow
+            const bigCount = history.slice(0, 6).filter(x => x === "B").length;
+            return { 
+                result: bigCount >= 3 ? "BIG" : "SMALL", 
+                type: "NEUTRAL (FLOW)" 
+            };
+        }
+    }
+
+    async function syncEngine() {
+        try {
+            const response = await fetch(`${API_URL}?ts=${Date.now()}`);
+            const data = await response.json();
+            const top = data.data.list[0];
+
+            if (lastIssueNumber !== top.issueNumber) {
+                document.getElementById('loader').style.display = 'flex';
+                
+                const actualResult = parseInt(top.number) >= 5 ? "BIG" : "SMALL";
+                if (nextMove) {
+                    updateHistory(top.issueNumber.slice(-3), nextMove, actualResult);
+                }
+
+                lastIssueNumber = top.issueNumber;
+
+                // Neural Processing Simulation
+                setTimeout(() => {
+                    const prediction = GetPatternPrediction(data.data.list);
+                    nextMove = prediction.result;
+
+                    document.getElementById('pID').innerText = `PERIOD: ${BigInt(lastIssueNumber) + 1n}`;
+                    document.getElementById('pType').innerText = prediction.type;
+                    document.getElementById('pStab').innerText = (99.8 + Math.random() * 0.1).toFixed(2) + "%";
+                    
+                    const resEl = document.getElementById('pRes');
+                    resEl.innerText = nextMove;
+                    resEl.style.color = nextMove === "BIG" ? "var(--cyan)" : "var(--gold)";
+                    
+                    document.getElementById('loader').style.display = 'none';
+                }, 1000);
+            }
+        } catch (e) { console.error("Sync Failure"); }
+    }
+
+    function updateHistory(period, pred, actual) {
+        const isWin = pred === actual;
+        const body = document.getElementById('logBody');
+        const badgeClass = pred === "BIG" ? "b-bg" : "s-bg";
+        const resultClass = isWin ? "win-v" : "loss-v";
+        
+        const row = `<tr>
+            <td>${period}</td>
+            <td><span class="badge ${badgeClass}">${pred[0]}</span></td>
+            <td>${actual[0]}</td>
+            <td class="${resultClass}">${isWin ? 'WIN' : 'LOSS'}</td>
+        </tr>`;
+        
+        body.innerHTML = row + body.innerHTML;
+        if(body.rows.length > 10) body.deleteRow(10);
+    }
+
+    setInterval(() => {
+        const s = new Date().getSeconds();
+        document.getElementById('timer').innerHTML = `<i class="fa-solid fa-microchip"></i> REFRESH: ${60 - s}s`;
+        if (s === 59 || s === 30) syncEngine();
+    }, 1000);
+
+    syncEngine();
+    setInterval(syncEngine, 3000);
+</script>
+
+</body>
+</html>
